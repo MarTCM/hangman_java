@@ -1,7 +1,14 @@
+import java.io.BufferedReader;
+import java.io.FileNotFoundException;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Random;
 import java.util.Scanner;
 
-public class Game {
+abstract public class Game {
+
+    String wordsPath;
     String word;
     int wrongGuesses;
     int maxWrongGuesses;
@@ -10,22 +17,21 @@ public class Game {
     ArrayList<Character> wordState;
     Scanner scanner;
 
-    Game() {
+    Game(Scanner scanner) {
         this.wrongGuesses = 0;
         this.maxWrongGuesses = 6;
         this.isFilled = false;
         this.wordState = new ArrayList<>();
-        this.scanner = new Scanner(System.in);
+        this.scanner = scanner;
     }
 
     public void startGame() {
-        initGame();
+        initWord();
         initWordState();
 
         gameLoop();
         printResult();
 
-        scanner.close();
     }
 
     private void gameLoop() {
@@ -37,10 +43,28 @@ public class Game {
         }
     }
 
-    private void initGame() {
+    private void initWord() {
 
-        System.out.print("Type the word to guess: ");
-        this.word = scanner.nextLine().toUpperCase();
+        ArrayList<String> words = new ArrayList<>();
+
+        try(BufferedReader reader = new BufferedReader(new FileReader(this.wordsPath))) {
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                words.add(line.trim());
+            }
+
+            Random random = new Random();
+            this.word = words.get(random.nextInt(words.size())).toUpperCase();
+        }
+
+        catch(FileNotFoundException e) {
+            System.out.println("Could not find file.");
+        }
+
+        catch(IOException e) {
+            System.out.println("Something went wrong!");
+        }
 
     }
 
@@ -81,15 +105,21 @@ public class Game {
         }
         System.out.println();
 
+        System.out.printf("%d wrong guesses left!\n", maxWrongGuesses - wrongGuesses);
         System.out.print("Guess a letter: ");
         this.letter = scanner.next().toUpperCase().charAt(0);
     }
 
     private void printResult() {
-        if (this.wrongGuesses >= 6) {
+        if (this.wrongGuesses >= this.maxWrongGuesses) {
             System.out.println("You LOST!");
+            System.out.printf("The word was %s\n", this.word);
         }
         else {
+            for (Character character : this.wordState) {
+                System.out.printf("%c ", character);
+            }
+            System.out.println();
             System.out.println("You WON!");
         }
     }
